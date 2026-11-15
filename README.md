@@ -5,7 +5,7 @@ and being able to tell which claims are established, which are unverified, and w
 already stale.**
 
 *By [Catalin Istratoiu](https://linkedin.com/in/catalin-istratoiu) · first published October
-2026 · every claim verified or flagged as of 2026-10-12*
+2026 · every claim verified or flagged as of 2026-11-15*
 
 
 ---
@@ -15,7 +15,7 @@ already stale.**
 Most framework comparisons are written once and quietly rot. Version numbers drift, APIs
 move, and a project can stop shipping for a year while the article recommending it stays
 up. That is not hypothetical here: **one of the four families below has not cut a release
-in twelve months, and part of another was archived in June 2026** — which is the first
+in thirteen months, and part of another was archived in June 2026** — which is the first
 thing this document tells you, before any comparison.
 
 So the organising rule here is provenance. Every version number is pinned to a registry and
@@ -41,25 +41,26 @@ and build a multi-step, tool-calling agent that does real work.
 
 **Two findings change the decision before any other comparison matters:**
 
-1. **AutoGen is frozen.** Its last Python release was **0.7.5 on 2025-09-30** — roughly
-   twelve months before this document. It is in maintenance mode: security and bug fixes
-   only. Microsoft's successor, **Microsoft Agent Framework (MAF)**, hit **1.0 GA on
-   2026-04-03** and is now at **1.21.0**. See §4d.
+1. **AutoGen is frozen.** Its last Python release was **0.7.5 on 2025-09-30** — over
+   thirteen months before this document, and **unchanged across both verification
+   passes**. It is in maintenance mode: security and bug fixes only. Microsoft's
+   successor, **Microsoft Agent Framework (MAF)**, hit **1.0 GA on 2026-04-03** and is
+   now at **1.26.0**. See §4d.
 2. **The LangChain ecosystem consolidated hard.** `langchain-community` was **archived on
    2026-06-24** and is being sunset. Everything legacy now lives in `langchain-classic`.
    Any tutorial older than late 2025 is probably wrong. See §4a.
 
-Meanwhile LangChain 1.4.4, LangGraph 1.2.14, and CrewAI 1.15.27 were all published within a
-week of this document's date. That contrast — three projects shipping weekly, one that has
+Meanwhile LangChain 1.5.0, LangGraph 1.2.22, and CrewAI 1.15.41 were all published within
+four days of this document's date. That contrast — three projects shipping weekly, one that has
 not cut a release in a year — is the most decision-relevant fact here:
 
 | Package | Version | Released | Role | Health |
 |---|---|---|---|---|
-| `langchain` | **1.4.4** | 2026-10-08 | agent harness | active |
-| `langchain-core` | **1.6.10** | 2026-10-12 | base abstractions | active |
-| `langgraph` | **1.2.14** | 2026-10-06 | graph runtime | active |
-| `crewai` | **1.15.27** | 2026-10-09 | roles / tasks / flows | active |
-| `agent-framework` (MAF) | **1.21.0** | 2026-10-08 | Microsoft successor | active, LTS |
+| `langchain` | **1.5.0** | 2026-11-11 | agent harness | active — **Python 3.11+** |
+| `langchain-core` | **1.8.0** | — | base abstractions | active — Python 3.11+ |
+| `langgraph` | **1.2.22** | 2026-11-14 | graph runtime | active — Python 3.10+ |
+| `crewai` | **1.15.41** | 2026-11-12 | roles / tasks / flows | active — Python 3.10–3.13 |
+| `agent-framework` (MAF) | **1.26.0** | 2026-11-12 | Microsoft successor | active, LTS — **Python 3.11+** |
 | `langchain-classic` | 1.0.8 | 2026-06-10 | legacy compat shim | maintenance |
 | `langchain-community` | 0.4.2 | — | integrations | **archived 2026-06-24** |
 | `autogen-agentchat` | **0.7.5** | 2025-09-30 | AutoGen AgentChat | **maintenance mode** |
@@ -141,7 +142,7 @@ keeping the tools pure Python.
 | Determinism | low–medium | high | low (Crews) / high (Flows) | low–medium |
 | Learning curve | lowest | highest | medium | medium |
 | **Multi-turn tool loop** | default | default (you wire it) | default | **AutoGen: OFF by default.** MAF: on |
-| **Status 2026-10** | 1.4.4, active | 1.2.14, active | 1.15.27, active | **AutoGen frozen; MAF 1.21.0 active** |
+| **Status 2026-11** | 1.5.0, active | 1.2.22, active | 1.15.41, active | **AutoGen frozen; MAF 1.26.0 active** |
 
 The "multi-turn tool loop" row deserves attention — it is the most common silent failure in
 this entire document. **AutoGen's `AssistantAgent` defaults to one tool iteration**, so an
@@ -153,7 +154,7 @@ MAF inverted this: its `Agent` loops by default. Details in §4d.
 ## 4. The reference agent, resolved four ways
 
 > **These snippets were not executed.** They use documented APIs verified against official
-> docs on 2026-10-12 (see §8), but the environment they were written in has no framework
+> docs on 2026-11-15 (see §8), but the environment they were written in has no framework
 > installed and no API key. Treat them as accurate-shape pseudo-code, not a test suite.
 > §7 lists the specific symbols I could not independently confirm.
 
@@ -266,6 +267,12 @@ still appear in current official docs, and are **not** deprecated. But LCEL is n
 headline abstraction for building agents, and the dedicated LCEL/runnables doc pages now
 404. Positioning today: use `create_agent` for agents, LCEL/Runnables for custom
 deterministic pipelines.
+
+**LangChain 1.5.0 (2026-11-11) is the update that may bite you first:** it **drops Python
+3.10** (now EOL). The floor is **Python 3.11** plus `langchain-core>=1.8.0`; 3.10 users stay
+pinned to 1.4.x. It also adds a **model router and auto-mode middleware**
+(`ModelRouterMiddleware`, marked **beta**) — per-step model selection as a first-class
+feature, which sharpens the model-portability argument in §5.
 
 **Also new:** a separate `deepagents` package (`create_deep_agent`) builds on `create_agent`
 with planning, filesystem tools, subagents, and memory pre-assembled. `langchain.mcp`
@@ -606,7 +613,7 @@ mode banner in readme." Contributions are limited to bug fixes, security patches
 AutoGen Studio is explicitly **not production-ready**, and its newest PyPI release pins
 `autogen-core<0.6`, so it does not even track the 0.7.x line.
 
-**Microsoft Agent Framework reached 1.0 GA on 2026-04-03** and is now at **1.21.0**, with an
+**Microsoft Agent Framework reached 1.0 GA on 2026-04-03** and is now at **1.26.0**, with an
 LTS commitment and a weekly-to-biweekly cadence. Microsoft describes it as "the successor to
 Semantic Kernel and AutoGen," unifying Semantic Kernel's enterprise foundations with AutoGen's
 orchestration patterns, built by the same core teams. Migration guides exist for both
@@ -684,10 +691,10 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-#### Microsoft Agent Framework 1.21.0 (new work)
+#### Microsoft Agent Framework 1.26.0 (new work)
 
 ```python
-# pip install agent-framework            # Python 3.10+
+# pip install agent-framework            # Python 3.11+
 import asyncio
 from typing import Annotated
 
@@ -866,7 +873,7 @@ Here is the honest provenance of everything above. This section is the point of 
 document rather than a disclaimer bolted onto it: a comparison that cannot tell you where
 its own edges are is not one you can build on.
 
-**Verified against official docs and package registries on 2026-10-12:**
+**Verified against official docs and package registries on 2026-11-15 (re-verified; first pass 2026-10-12):**
 - LangChain v1: `create_agent` is the standard agent API and replaces
   `langgraph.prebuilt.create_react_agent`; middleware is its defining feature and replaces
   `pre_model_hook`/`post_model_hook`/`state_modifier`; legacy code moved to
@@ -906,7 +913,7 @@ its own edges are is not one you can build on.
    `(state, messages_key="messages") -> Literal["tools", "__end__"]`) but not on a rendered
    docs page I fetched. `ToolNode` *is* documented in prose. If you want only docs-cited
    symbols, use the manual `tool_node` + `should_continue` fallback.
-3. **Whether `create_react_agent` is still importable from `langgraph.prebuilt`** at 1.2.14 —
+3. **Whether `create_react_agent` is still importable from `langgraph.prebuilt`** at 1.2.22 —
    only its deprecation and its reference relocation to `langchain-classic` were verified.
 4. **Exact fake-model class names** for offline stubbing. `GenericFakeChatModel` appears in
    LangChain's reference docs, but I did not confirm its current import path or behaviour.
@@ -916,7 +923,7 @@ its own edges are is not one you can build on.
 6. **CrewAI `CodeInterpreterTool` status is self-contradictory** — one page lists it as
    available, another says it was removed from `crewai-tools`.
 7. **CrewAI's `max_retries` deprecation target looks stale** — the docs say it "will be
-   removed in v1.0.0" while the current release is 1.15.27.
+   removed in v1.0.0" while the current release is 1.15.41.
 8. **AutoGen termination-condition naming conflicts.** MS Learn's migration guide shows
    `StopAfterNMessages`; AutoGen's own docs use `MaxMessageTermination`. `StopAfterNMessages`
    appears nowhere in the AutoGen docs. §4d uses `MaxMessageTermination`. MS Learn also shows
@@ -925,7 +932,7 @@ its own edges are is not one you can build on.
 9. **MAF `Agent.run` return shape** — the migration guide uses `result.text`, while the 1.0
    blog's streaming example reads `event.data`. The attribute used inside my stream loop is
    the one to check first against a pinned version.
-10. **MAF Python/.NET version drift** — Python 1.21.0 vs .NET 1.24.0. No page states whether
+10. **MAF Python/.NET version drift** — Python 1.26.0 vs .NET 1.24.0 (as last checked). No page states whether
     they are meant to be lockstep.
 11. **`agent_framework.orchestrations` packaging** — `agent-framework-core[all]` pulls
     `agent-framework-orchestrations`, so `pip install agent-framework` should suffice, but
