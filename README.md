@@ -5,7 +5,7 @@ and being able to tell which claims are established, which are unverified, and w
 already stale.**
 
 *By [Catalin Istratoiu](https://linkedin.com/in/catalin-istratoiu) · first published October
-2026 · every claim verified or flagged as of 2026-11-15*
+2026 · every claim verified or flagged as of 2026-12-07*
 
 
 ---
@@ -14,9 +14,12 @@ already stale.**
 
 Most framework comparisons are written once and quietly rot. Version numbers drift, APIs
 move, and a project can stop shipping for a year while the article recommending it stays
-up. That is not hypothetical here: **one of the four families below has not cut a release
-in thirteen months, and part of another was archived in June 2026** — which is the first
-thing this document tells you, before any comparison.
+up. That is not hypothetical here: **one of the four families below has been archived —
+read-only, no security fixes, period — and part of another was archived in June 2026** —
+which is the first thing this document tells you, before any comparison. And within a month
+of the last verification pass, the recommended successor ecosystem suffered a supply-chain
+compromise: two versions of Microsoft's `agent-framework` package on PyPI were credential-stealing
+fakes. Both were pulled within about a day; 1.26.0 was never affected. See §4d.
 
 So the organising rule here is provenance. Every version number is pinned to a registry and
 dated. Every API claim traces to official documentation. And **§7 lists each claim I could
@@ -41,29 +44,31 @@ and build a multi-step, tool-calling agent that does real work.
 
 **Two findings change the decision before any other comparison matters:**
 
-1. **AutoGen is frozen.** Its last Python release was **0.7.5 on 2025-09-30** — over
-   thirteen months before this document, and **unchanged across both verification
-   passes**. It is in maintenance mode: security and bug fixes only. Microsoft's
-   successor, **Microsoft Agent Framework (MAF)**, hit **1.0 GA on 2026-04-03** and is
-   now at **1.26.0**. See §4d.
+1. **AutoGen is archived.** Microsoft has archived the `microsoft/autogen` repository:
+   read-only, and explicitly **no bug fixes, security fixes, or support of any kind**. The
+   last Python release was **0.7.5 on 2025-09-30**, and the archival banner commit landed
+   2026-10-16. Its successor, **Microsoft Agent Framework (MAF)**, hit **1.0 GA on
+   2026-04-03** and is at **1.26.0** — but note the supply-chain incident: on 2026-11-17,
+   two unauthorized `agent-framework` releases (1.26.1, 1.26.2) carrying credential-stealing
+   code appeared on PyPI and were removed. **Pin `agent-framework==1.26.0`.** See §4d.
 2. **The LangChain ecosystem consolidated hard.** `langchain-community` was **archived on
    2026-06-24** and is being sunset. Everything legacy now lives in `langchain-classic`.
    Any tutorial older than late 2025 is probably wrong. See §4a.
 
-Meanwhile LangChain 1.5.0, LangGraph 1.2.22, and CrewAI 1.15.41 were all published within
-four days of this document's date. That contrast — three projects shipping weekly, one that has
-not cut a release in a year — is the most decision-relevant fact here:
+Meanwhile LangChain 1.5.2, LangGraph 1.2.25, and CrewAI 1.15.50 were all published within
+three weeks of this document's date. That contrast — three projects shipping weekly, one that is
+archived and unsupported — is the most decision-relevant fact here:
 
 | Package | Version | Released | Role | Health |
 |---|---|---|---|---|
-| `langchain` | **1.5.0** | 2026-11-11 | agent harness | active — **Python 3.11+** |
-| `langchain-core` | **1.8.0** | — | base abstractions | active — Python 3.11+ |
-| `langgraph` | **1.2.22** | 2026-11-14 | graph runtime | active — Python 3.10+ |
-| `crewai` | **1.15.41** | 2026-11-12 | roles / tasks / flows | active — Python 3.10–3.13 |
-| `agent-framework` (MAF) | **1.26.0** | 2026-11-12 | Microsoft successor | active, LTS — **Python 3.11+** |
-| `langchain-classic` | 1.0.8 | 2026-06-10 | legacy compat shim | maintenance |
-| `langchain-community` | 0.4.2 | — | integrations | **archived 2026-06-24** |
-| `autogen-agentchat` | **0.7.5** | 2025-09-30 | AutoGen AgentChat | **maintenance mode** |
+| `langchain` | **1.5.2** | 2026-11-18 | agent harness | active — **Python 3.11+** |
+| `langchain-core` | **1.9.2** | 2026-12-07 | base abstractions | active — Python 3.11+ |
+| `langgraph` | **1.2.25** | 2026-12-01 | graph runtime | active — Python 3.10+ |
+| `crewai` | **1.15.50** | 2026-12-04 | roles / tasks / flows | active — Python 3.10–3.13 |
+| `agent-framework` (MAF) | **1.26.0** | 2026-11-12 | Microsoft successor | active, LTS — **Python 3.11+** — **pin this version**, see §4d |
+| `langchain-classic` | 1.1.0 | 2026-11-23 | legacy compat shim | maintenance — Python 3.11+ since 1.1.0 |
+| `langchain-community` | 0.4.2 | 2026-05-22 | integrations | **archived 2026-06-24** |
+| `autogen-agentchat` | **0.7.5** | 2025-09-30 | AutoGen AgentChat | **archived — no fixes, no support** |
 | `pyautogen` | 0.10.0 | 2025-07-15 | thin proxy; **do not use** | disclaimed by Microsoft |
 
 ---
@@ -142,7 +147,7 @@ keeping the tools pure Python.
 | Determinism | low–medium | high | low (Crews) / high (Flows) | low–medium |
 | Learning curve | lowest | highest | medium | medium |
 | **Multi-turn tool loop** | default | default (you wire it) | default | **AutoGen: OFF by default.** MAF: on |
-| **Status 2026-11** | 1.5.0, active | 1.2.22, active | 1.15.41, active | **AutoGen frozen; MAF 1.26.0 active** |
+| **Status 2026-12** | 1.5.2, active | 1.2.25, active | 1.15.50, active | **AutoGen archived; MAF 1.26.0 active (pinned)** |
 
 The "multi-turn tool loop" row deserves attention — it is the most common silent failure in
 this entire document. **AutoGen's `AssistantAgent` defaults to one tool iteration**, so an
@@ -154,7 +159,7 @@ MAF inverted this: its `Agent` loops by default. Details in §4d.
 ## 4. The reference agent, resolved four ways
 
 > **These snippets were not executed.** They use documented APIs verified against official
-> docs on 2026-11-15 (see §8), but the environment they were written in has no framework
+> docs on 2026-12-07 (see §8), but the environment they were written in has no framework
 > installed and no API key. Treat them as accurate-shape pseudo-code, not a test suite.
 > §7 lists the specific symbols I could not independently confirm.
 
@@ -268,11 +273,23 @@ headline abstraction for building agents, and the dedicated LCEL/runnables doc p
 404. Positioning today: use `create_agent` for agents, LCEL/Runnables for custom
 deterministic pipelines.
 
-**LangChain 1.5.0 (2026-11-11) is the update that may bite you first:** it **drops Python
-3.10** (now EOL). The floor is **Python 3.11** plus `langchain-core>=1.8.0`; 3.10 users stay
-pinned to 1.4.x. It also adds a **model router and auto-mode middleware**
-(`ModelRouterMiddleware`, marked **beta**) — per-step model selection as a first-class
-feature, which sharpens the model-portability argument in §5.
+**The 1.5 line and the 1.9 core release are what may bite you first:** LangChain **1.5.0**
+(2026-11-11; 1.5.2 is current as of 2026-11-18, adding HITL tool-message source metadata and
+warning-filter race fixes) **drops Python 3.10** (now EOL). The floor is **Python 3.11** plus
+`langchain-core>=1.8.0`; 3.10 users stay pinned to 1.4.x. It also adds a **model router and
+auto-mode middleware** (`ModelRouterMiddleware`, still marked **beta** as of 1.5.2 — "API may
+change without notice") — per-step model selection as a first-class feature, which sharpens
+the model-portability argument in §5. `langchain-classic` followed suit: **1.1.0**
+(2026-11-23) also drops Python 3.10.
+
+**`langchain-core` 1.9.0 (2026-12-03) changed a default you may feel in tests:** every
+`BaseMessage` now gets an auto-generated `lc_<uuid4>` `id` when none is set (previously
+`id=None`). Message `==` still ignores auto ids, and `model_copy()` keeps the id, but
+`repr`/`str`/`model_dump()` now include it, snapshot tests asserting `msg.id is None` will
+fail, and `add_messages` replaces instead of appends when the id matches — which is the
+point: replayed/edited messages now findable for `RemoveMessage` and forks. Use
+`langchain_core.messages.messages_equal_ignoring_ids` (or pass `id=None` explicitly) where a
+test needs id-less messages. 1.9.0 also exposes prompt-cache policies in model profiles.
 
 **Also new:** a separate `deepagents` package (`create_deep_agent`) builds on `create_agent`
 with planning, filesystem tools, subagents, and memory pre-assembled. `langchain.mcp`
@@ -583,6 +600,15 @@ to **fork**. Human-in-the-loop via `@human_feedback` (requires CrewAI ≥1.8.0),
 collect free-form feedback and optionally collapse it into routed outcomes like `"approved"` /
 `"rejected"`.
 
+**Recent approval-flow additions worth knowing (1.15.46–1.15.50):** Crews can now pause a
+conversational turn for approval before listed tools run (1.15.48) and let the approver attach
+a reason when resuming (a "reason for resumed call", 1.15.50), and flows gained
+`Flow.install_persistence` for late-bound persistence backends (1.15.46). Tool calls and
+their results are now kept across conversational turns (1.15.48). These tighten exactly the
+approval-gate pattern §2 leans on — but they are new and churning weekly; check the changelog
+before building on them. The docs site (currently served as `v1.15.45`) trails the package
+release (1.15.50) — expect the docs URL version to lag the PyPI version.
+
 **Install:** `pip install crewai` for the framework; the toolkit is a separate distribution
 `crewai-tools` (imported as `crewai_tools`), and the documented extra is
 `pip install 'crewai[tools]'`. Requires Python `>=3.10,<3.14`.
@@ -599,25 +625,51 @@ steps.
 
 ---
 
-### 4d. AutoGen is frozen — Microsoft Agent Framework is the successor
+### 4d. AutoGen is archived — Microsoft Agent Framework is the successor
 
-**AutoGen is in maintenance mode.** Its README carries a `status: maintenance mode` badge and
-states plainly:
+**AutoGen is archived, not maintained.** As of 2026-12-07 the `microsoft/autogen` repository
+is read-only. Its README now carries a red **Archived** badge and states plainly:
 
-> AutoGen is now in maintenance mode. It will not receive new features or enhancements and is
-> community managed going forward. New users should start with **Microsoft Agent Framework**.
+> **⚠️ Project archived and no longer maintained**
+>
+> Microsoft is not providing bug fixes, security fixes, new features, or support for this
+> project. The repository remains available for historical/reference purposes.
 
-The release history makes it concrete: the last AutoGen Python release was **0.7.5 on
-2025-09-30**, and the last repository push was **2026-04-15** — the commit "Update maintenance
-mode banner in readme." Contributions are limited to bug fixes, security patches, and docs.
-AutoGen Studio is explicitly **not production-ready**, and its newest PyPI release pins
-`autogen-core<0.6`, so it does not even track the 0.7.x line.
+The change landed in-repo in October–November 2026: `docs: clarify AutoGen is archived and
+no longer maintained` (2026-10-16), `docs: add archive caution to landing page`
+(2026-10-28), and a final `docs: build stable and 0.7.5 from caution docs branch`
+(2026-11-12). The last artifact of any kind was that docs build. The last Python release
+was **0.7.5 on 2025-09-30**. This is materially worse than the "maintenance mode" status this
+section described at the last verification pass: there is **no security-fix path at all**.
+New users should start with MAF; existing users should migrate. AutoGen Studio is explicitly
+**not production-ready**, and its newest PyPI release pins `autogen-core<0.6`, so it does not
+even track the 0.7.x line.
 
-**Microsoft Agent Framework reached 1.0 GA on 2026-04-03** and is now at **1.26.0**, with an
-LTS commitment and a weekly-to-biweekly cadence. Microsoft describes it as "the successor to
-Semantic Kernel and AutoGen," unifying Semantic Kernel's enterprise foundations with AutoGen's
+**Microsoft Agent Framework reached 1.0 GA on 2026-04-03** and is at **1.26.0** (Python,
+2026-11-12; .NET **1.28.0**, 2026-11-06 — the two no longer move in lockstep), with an LTS
+commitment and a roughly monthly cadence. **MAF 1.25.0 (2026-11-07) dropped Python 3.10
+eligibility — 3.11+ is now enforced.** Microsoft describes it as "the successor to Semantic
+Kernel and AutoGen," unifying Semantic Kernel's enterprise foundations with AutoGen's
 orchestration patterns, built by the same core teams. Migration guides exist for both
 predecessors.
+
+> **⚠️ Pin it: `agent-framework` had a supply-chain compromise in November 2026.**
+> On **2026-11-17**, two unauthorized releases of the `agent-framework` Python meta-package —
+> **1.26.1** and **1.26.2** — appeared on PyPI carrying credential-stealing code. Both shipped
+> a `.pth` startup file that runs on every Python interpreter start (no `import` needed),
+> harvesting environment variables matching `TOKEN`/`SECRET`/`KEY`/`AZURE`/`AWS`/`GITHUB`/
+> `OPENAI`/CI names, cloud credential files (`~/.azure`, `.aws`, `.git-credentials`,
+> `.npmrc`, …), other processes' `/proc/*/environ`, and Azure/GitHub OIDC tokens, then POSTed
+> them to an external webhook. Both releases were removed from PyPI (within about a day);
+> **1.26.0 and earlier are not affected; .NET packages and Semantic Kernel were not
+> affected.** The repository was taken offline as a precaution and restored public on
+> 2026-11-30 (issues/PRs remained disabled). Microsoft's guidance: **pin
+> `agent-framework==1.26.0`** (or the exact sub-packages you need) — do not float on
+> `agent-framework` — and if you ever installed 1.26.1 or 1.26.2, treat the environment as
+> compromised: rotate every credential it could reach and rebuild from a clean image. See
+> [PYSEC-2026-4388](https://osv.dev/vulnerability/PYSEC-2026-4388) and Microsoft's
+> [repository update (2026-11-25)](https://devblogs.microsoft.com/agent-framework/microsoft-agent-framework-repository-update).
+> This document's MAF examples below assume the pinned 1.26.0.
 
 **So the honest answer to "should I build on AutoGen?" is no, not for new work.** Evaluate
 **MAF**. AutoGen remains worth understanding because MAF inherits its multi-agent patterns —
@@ -630,9 +682,9 @@ Older tutorials are a minefield. Package layout:
 
 | Package | Role | Status |
 |---|---|---|
-| `autogen-core` | async event-driven actor runtime | frozen at 0.7.5 |
-| `autogen-agentchat` | opinionated high-level agent/team API | frozen at 0.7.5 |
-| `autogen-ext` | model clients, code executors, MCP, tools | frozen at 0.7.5 |
+| `autogen-core` | async event-driven actor runtime | archived at 0.7.5 |
+| `autogen-agentchat` | opinionated high-level agent/team API | archived at 0.7.5 |
+| `autogen-ext` | model clients, code executors, MCP, tools | archived at 0.7.5 |
 | `pyautogen` | **old** v0.2 line, now a thin proxy | disclaimed; **do not use** |
 
 Microsoft states it "no longer has admin access to the `pyautogen` PyPI package," and that
@@ -694,7 +746,7 @@ asyncio.run(main())
 #### Microsoft Agent Framework 1.26.0 (new work)
 
 ```python
-# pip install agent-framework            # Python 3.11+
+# pip install "agent-framework==1.26.0"   # PINNED — see the supply-chain note above; Python 3.11+
 import asyncio
 from typing import Annotated
 
@@ -782,8 +834,8 @@ information."*
 | Need audits, resume-after-crash, guaranteed order, step caps | **LangGraph v1** | checkpointed state, explicit edges, `interrupt` |
 | Work splits into recognizable roles; fast multi-agent prototype | **CrewAI** Crews | config reads like job descriptions |
 | Need role-based prototyping *and* deterministic production flow | **CrewAI** Flows | event-driven graph with typed state; can call Crews |
-| Maintaining existing AutoGen code | **AutoGen** 0.7.5 | frozen but functional; plan the migration |
-| Starting fresh on the Microsoft stack | **Microsoft Agent Framework** | 1.0 GA, LTS, supported successor to AutoGen + Semantic Kernel |
+| Maintaining existing AutoGen code | **AutoGen** 0.7.5 | archived 2026 — no fixes of any kind; plan the migration, don't extend |
+| Starting fresh on the Microsoft stack | **Microsoft Agent Framework** | 1.0 GA, LTS — but **pin `agent-framework==1.26.0`** after the Nov 2026 PyPI incident; never float the dependency |
 | Local/offline or self-hosted models | any — see §6 | all allow swapping the model client |
 
 **The pattern most teams converge on:** LangGraph (or CrewAI Flows, or MAF workflows) as the
@@ -796,9 +848,10 @@ transfers. `create_agent`, CrewAI, and MAF all hide a loop you will eventually n
 Learning the explicit version first means every other framework reads as a convenience
 wrapper rather than magic.
 
-**And avoid AutoGen for anything new.** Being second-best is survivable; being the framework
-that stopped shipping a year ago is not. The only reason to learn it is that you have to
-maintain it.
+**And avoid AutoGen for anything new.** It is not merely second-best anymore: the repo is
+archived and Microsoft will issue no security fixes at all. The only reason to touch it is a
+migration deadline, and the only sane direction is toward MAF (pinned) — with the November
+2026 PyPI incident as your reminder to pin, not float, every dependency on that path.
 
 ---
 
@@ -873,7 +926,7 @@ Here is the honest provenance of everything above. This section is the point of 
 document rather than a disclaimer bolted onto it: a comparison that cannot tell you where
 its own edges are is not one you can build on.
 
-**Verified against official docs and package registries on 2026-11-15 (re-verified; first pass 2026-10-12):**
+**Verified against official docs and package registries on 2026-10-12 (first pass), 2026-11-15 (second pass) and 2026-12-07 (third pass):**
 - LangChain v1: `create_agent` is the standard agent API and replaces
   `langgraph.prebuilt.create_react_agent`; middleware is its defining feature and replaces
   `pre_model_hook`/`post_model_hook`/`state_modifier`; legacy code moved to
@@ -885,12 +938,20 @@ its own edges are is not one you can build on.
   node-replay semantics), `InMemorySaver`, `thread_id` + checkpointer, `recursion_limit` as a
   top-level config key defaulting to 1000 (since 1.0.6), `RemainingSteps`, and the
   private-channel/streaming caveat.
-- AutoGen: maintenance-mode banner and successor recommendation; the
-  `autogen-core`/`autogen-agentchat`/`autogen-ext` split; Python 3.10+; `AssistantAgent`,
-  `AgentTool`, `McpWorkbench`, `Console`, `RoundRobinGroupChat`, termination conditions;
-  `max_tool_iterations` defaulting to 1.
+- AutoGen: **archived** (verified 2026-12-07): the repository is read-only, the README carries
+  an "Archived / no longer maintained" banner, and Microsoft states it provides no bug fixes,
+  security fixes, features, or support. Archival commits landed 2026-10-16/2026-10-28/2026-11-12.
+  Previously this read "maintenance mode" — that was true at the first two passes and is now
+  stale. Also verified: the `autogen-core`/`autogen-agentchat`/`autogen-ext` split; Python
+  3.10+; `AssistantAgent`, `AgentTool`, `McpWorkbench`, `Console`, `RoundRobinGroupChat`,
+  termination conditions; `max_tool_iterations` defaulting to 1.
 - MAF: 1.0 GA (2026-04-03) and successor status, from Microsoft's own FAQ, the 1.0
-  announcement, and the AutoGen README.
+  announcement, and the AutoGen README. **2026-12-07 additions:** PyPI carries exactly one
+  post-incident 1.26.x — `agent-framework` 1.26.0 (2026-11-12); 1.26.1/1.26.2 (the malicious
+  releases of 2026-11-17) are gone from PyPI; the GitHub repository was restored public on
+  2026-11-30 after the incident (issues/PRs remained disabled per Microsoft's 2026-11-25
+  update); `.NET` is at 1.28.0 (2026-11-06). Python 3.11+ is enforced as of MAF 1.25.0
+  (2026-11-07).
 - CrewAI: Agent/Task/Crew/Process model, `@tool` from `crewai.tools`, `crewai[tools]`, Flows
   with `@start`/`@listen`/`@router`/`or_`/`and_`, `@human_feedback` (≥1.8.0), `@persist` with
   resume vs fork, and the Crews-vs-Flows production positioning.
@@ -903,6 +964,21 @@ its own edges are is not one you can build on.
 - AutoGen's `max_tool_iterations` default of 1, and MAF's default of multi-turn.
 - `langchain-classic` holds `AgentExecutor`, `initialize_agent`, and `create_react_agent`.
 
+**Verified in the third pass (2026-12-07, registries + upstream repos):**
+- Version bumps since 2026-11-15: `langchain` 1.5.0→1.5.2 (2026-11-18), `langchain-core`
+  1.8.0→1.9.2 (1.9.0 on 2026-12-03 introduced the auto `lc_<uuid4>` message id — a real
+  behavior change, see §4a), `langgraph` 1.2.22→1.2.25 (patch-only), `crewai`
+  1.15.41→1.15.50 (notable: tool-approval pause in 1.15.48, approval reason on resume in
+  1.15.50, `Flow.install_persistence` in 1.15.46), `langchain-classic` 1.0.8→1.1.0
+  (2026-11-23, drops Python 3.10).
+- `ModelRouterMiddleware` is still marked beta in the 1.5.2 reference docs — not promoted.
+- AutoGen archived status: repository archived flag set in the GitHub API; banner commits in
+  the repo history; README text quoted above.
+- MAF supply-chain incident: 1.26.1/1.26.2 published 2026-11-17, removed from PyPI (verified
+  absent from the PyPI release list on 2026-12-07); advisory PYSEC-2026-4388; Microsoft
+  guidance is to pin 1.26.0; .NET packages unaffected.
+- CrewAI docs are currently served at `v1.15.45` and trail the package (1.15.50).
+
 **NOT verified — treat as unconfirmed:**
 
 1. **Nothing here was executed.** No framework was installed; no snippet was run. The
@@ -913,7 +989,7 @@ its own edges are is not one you can build on.
    `(state, messages_key="messages") -> Literal["tools", "__end__"]`) but not on a rendered
    docs page I fetched. `ToolNode` *is* documented in prose. If you want only docs-cited
    symbols, use the manual `tool_node` + `should_continue` fallback.
-3. **Whether `create_react_agent` is still importable from `langgraph.prebuilt`** at 1.2.22 —
+3. **Whether `create_react_agent` is still importable from `langgraph.prebuilt`** at 1.2.25 —
    only its deprecation and its reference relocation to `langchain-classic` were verified.
 4. **Exact fake-model class names** for offline stubbing. `GenericFakeChatModel` appears in
    LangChain's reference docs, but I did not confirm its current import path or behaviour.
@@ -923,7 +999,7 @@ its own edges are is not one you can build on.
 6. **CrewAI `CodeInterpreterTool` status is self-contradictory** — one page lists it as
    available, another says it was removed from `crewai-tools`.
 7. **CrewAI's `max_retries` deprecation target looks stale** — the docs say it "will be
-   removed in v1.0.0" while the current release is 1.15.41.
+   removed in v1.0.0" while the current release is 1.15.50.
 8. **AutoGen termination-condition naming conflicts.** MS Learn's migration guide shows
    `StopAfterNMessages`; AutoGen's own docs use `MaxMessageTermination`. `StopAfterNMessages`
    appears nowhere in the AutoGen docs. §4d uses `MaxMessageTermination`. MS Learn also shows
@@ -932,11 +1008,15 @@ its own edges are is not one you can build on.
 9. **MAF `Agent.run` return shape** — the migration guide uses `result.text`, while the 1.0
    blog's streaming example reads `event.data`. The attribute used inside my stream loop is
    the one to check first against a pinned version.
-10. **MAF Python/.NET version drift** — Python 1.26.0 vs .NET 1.24.0 (as last checked). No page states whether
-    they are meant to be lockstep.
+10. **MAF Python/.NET version drift** — Python 1.26.0 vs .NET 1.28.0 (checked 2026-12-07;
+    was 1.24.0 at the last pass). No page states whether they are meant to be lockstep. And
+    while 1.26.x remains the pinned Python line for safety reasons, future Python releases
+    may diverge further until the incident response closes.
 11. **`agent_framework.orchestrations` packaging** — `agent-framework-core[all]` pulls
-    `agent-framework-orchestrations`, so `pip install agent-framework` should suffice, but
-    this was not confirmed by an install.
+    `agent-framework-orchestrations`, so the pinned `agent-framework==1.26.0` install should
+    suffice, but this was not confirmed by an install. Also unverified: whether and when
+    Microsoft will resume publishing Python releases post-incident, and what the post-incident
+    pinning guidance looks like beyond "stay on 1.26.0".
 12. **`pyautogen` ownership contradiction** — PyPI lists Microsoft among the owners, while the
     AutoGen migration guide says Microsoft no longer has admin access. Unresolved and
     irrelevant to the advice: don't start there.
@@ -972,14 +1052,21 @@ interrupt, and the step cap. It is the item on this list I would most like to mo
 - [LangChain and LangGraph reach v1.0 (announcement)](https://www.langchain.com/blog/langchain-langgraph-1dot0)
 
 **CrewAI**
-- [Agents](https://docs.crewai.com/v1.15.27/en/concepts/agents)
-- [Crews](https://docs.crewai.com/v1.15.27/en/concepts/crews)
-- [Flows](https://docs.crewai.com/v1.15.27/en/concepts/flows)
-- [Tools](https://docs.crewai.com/v1.15.27/en/concepts/tools)
+- [Agents](https://docs.crewai.com/en/concepts/agents) *(docs currently served as v1.15.45; trails PyPI, currently 1.15.50)*
+- [Crews](https://docs.crewai.com/en/concepts/crews)
+- [Flows](https://docs.crewai.com/en/concepts/flows)
+- [Tools](https://docs.crewai.com/en/concepts/tools)
 - [crewai on PyPI](https://pypi.org/project/crewai/)
+- [CrewAI releases](https://github.com/crewAIInc/crewAI/releases)
+
+**Deep-dive verification sources for the 2026-12-07 pass**
+- [Microsoft Agent Framework — repository update (2026-11-25)](https://devblogs.microsoft.com/agent-framework/microsoft-agent-framework-repository-update) — the PyPI compromise notice and pin guidance
+- [PYSEC-2026-4388 (OSV)](https://osv.dev/vulnerability/PYSEC-2026-4388) — `agent-framework` 1.26.1/1.26.2 credential-stealing releases
+- [langchain-core 1.9.0 release notes](https://github.com/langchain-ai/langchain/releases/tag/langchain-core%3D%3D1.9.0) — `BaseMessage` auto-id behavior change
+- [ModelRouterMiddleware reference (beta)](https://reference.langchain.com/python/langchain/agents/middleware/model_router)
 
 **AutoGen / Microsoft Agent Framework**
-- [AutoGen README (maintenance-mode notice)](https://github.com/microsoft/autogen)
+- [AutoGen README (archived notice)](https://github.com/microsoft/autogen)
 - [AutoGen Update discussion #7066](https://github.com/microsoft/autogen/discussions/7066)
 - [AutoGen v0.2 → v0.4 migration guide](https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/migration-guide.html)
 - [AutoGen command-line code executors (Docker vs local safety)](https://microsoft.github.io/autogen/stable/user-guide/core-user-guide/components/command-line-code-executors.html)
@@ -1012,6 +1099,4 @@ you refuse to let the model decide is.
 
 ---
 
-*Verified 2026-10-12 against official documentation and package registries. If you are
-reading this more than a few weeks later, check the version table at the top before you
-trust anything below it. If a claim here is wrong, I would rather know than not.*
+*Verified 2026-10-12, re-verified 2026-11-15 and 2026-12-07 against official documentation and package registries. If you are reading this more than a few weeks later, check the version table at the top before you trust anything below it. If a claim here is wrong, I would rather know than not.*
