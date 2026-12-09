@@ -917,6 +917,41 @@ advantages mostly evaporate and it becomes one more good open-source framework.
 
 ---
 
+### 4f. Not covered, but you've probably seen it: Microsoft FreeHand
+
+Since early December 2026 there is also **`microsoft/FreeHand`** (`freehand-ai` on PyPI, MIT,
+~9k stars within weeks) — a Microsoft Research–built **agent harness**, not an orchestration
+framework. It is the minimalist pole of the design space: a ~200-word runtime description, a
+single `bash` tool with a model-set timeout, a transcript file the model edits to manage its
+own context, and a per-turn meter (context size, tokens, cost, elapsed time). No preset
+tools, no workflow templates, no approval popups — the pitch, demonstrated in a Microsoft
+Research paper (arXiv 2612.02442), is that frontier models outperform their first-party
+harnesses (Codex, Claude Code, Gemini CLI) when the harness stops second-guessing them.
+
+**Why this document does not compare it against the rest:** it is not something you build a
+product on. It is a coding-agent runtime in the Claude Code / Codex CLI category — a
+ready-made harness for terminal tasks, built as an MSRA research artifact. There is no
+multi-agent composition story, no workflow engine, no deployment path for embedding in an
+application; there is deliberately *less* scaffolding than even `create_agent`. Treating it as
+a seventh framework would invert the comparison.
+
+**Why it is worth knowing anyway:** (1) it is the live counter-argument to this document's §1
+thesis — that production agents belong on the "you own the flow" side — taken to its extreme:
+for terminal tasks with frontier models, Freehand is published evidence that radical
+minimize-the-harness can win on score, cost, and latency. Whether that generalizes beyond
+benchmark terminal tasks is an open question, and it does not rescue the "you own the flow"
+argument for anything with audit or approval requirements. (2) It is **alpha
+software with no sandbox**: commands run with your user permissions, with no confirmation
+prompt — run it only in a container or VM, or not at all on anything you care about. The
+benchmarks are Microsoft's own, un-reproduced by third parties, and the paper is a preprint.
+(3) If Microsoft productizes any of it, the most likely landing zone is Agent Framework or the
+Copilot stack — watch §4d, not this section.
+
+Bottom line: if you are choosing a framework to build with, ignore it. If you are tracking
+where harnesses are going, it is the strongest signal this year.
+
+---
+
 ## 5. Decision guide
 
 | If your situation is… | Reach for | Because |
@@ -1078,6 +1113,11 @@ its own edges are is not one you can build on.
   absent from the PyPI release list on 2026-12-07); advisory PYSEC-2026-4388; Microsoft
   guidance is to pin 1.26.0; .NET packages unaffected.
 - CrewAI docs are currently served at `v1.15.45` and trail the package (1.15.50).
+- Microsoft FreeHand (added this pass, §4f, deliberately out of the comparison): `freehand-ai`
+  0.1.5 on PyPI (first release 2026-12-02), `microsoft/FreeHand` on GitHub (created
+  2026-11-17, MIT, ~9k stars, active), paper at arXiv 2612.02442. Benchmarks are self-reported;
+  no third-party reproduction found. Install name on PyPI vs import name `freehand` checked
+  only at the metadata level (author "Microsoft Corporation"); no install was performed.
 
 **NOT verified — treat as unconfirmed:**
 
@@ -1191,6 +1231,12 @@ interrupt, and the step cap. It is the item on this list I would most like to mo
 - [A2A docs](https://adk.dev/a2a/quickstart-consuming/)
 - [google-adk-kotlin GA announcement (Google Developers Blog, 2026-09-09)](https://developers.googleblog.com/announcing-adk-for-kotlin-10-building-production-ready-ai-agents-in-kotlin-android-and-beyond)
 - [google-genai on PyPI](https://pypi.org/project/google-genai/) · [a2a-sdk on PyPI](https://pypi.org/project/a2a-sdk/)
+
+**Microsoft FreeHand (out of scope for the comparison — see §4f)**
+- [microsoft/FreeHand (GitHub)](https://github.com/microsoft/FreeHand) — MIT, alpha, no sandbox
+- [freehand-ai on PyPI](https://pypi.org/project/freehand-ai/)
+- [Freehand: The Bitter Lesson Comes to Agent Harnesses (paper)](https://arxiv.org/abs/2612.02442)
+- [Project page](https://microsoft.github.io/FreeHand)
 
 **AutoGen / Microsoft Agent Framework**
 - [AutoGen README (archived notice)](https://github.com/microsoft/autogen)
