@@ -1,6 +1,6 @@
 # AI Orchestration Frameworks: A Sourced Field Guide
 
-**Choosing between LangChain, LangGraph, CrewAI, AutoGen and Microsoft Agent Framework —
+**Choosing between LangChain, LangGraph, CrewAI, AutoGen, Microsoft Agent Framework and Google ADK —
 and being able to tell which claims are established, which are unverified, and which are
 already stale.**
 
@@ -14,7 +14,7 @@ already stale.**
 
 Most framework comparisons are written once and quietly rot. Version numbers drift, APIs
 move, and a project can stop shipping for a year while the article recommending it stays
-up. That is not hypothetical here: **one of the four families below has been archived —
+up. That is not hypothetical here: **one of the framework families below has been archived —
 read-only, no security fixes, period — and part of another was archived in June 2026** —
 which is the first thing this document tells you, before any comparison. And within a month
 of the last verification pass, the recommended successor ecosystem suffered a supply-chain
@@ -39,10 +39,11 @@ version table and §4 before pinning anything to it.
 
 ---
 
-**Purpose.** Understand LangChain, LangGraph, CrewAI, and AutoGen well enough to pick one
-and build a multi-step, tool-calling agent that does real work.
+**Purpose.** Understand LangChain, LangGraph, CrewAI, AutoGen, Microsoft Agent Framework and
+Google ADK well enough to pick one and build a multi-step, tool-calling agent that does real
+work.
 
-**Two findings change the decision before any other comparison matters:**
+**Three findings change the decision before any other comparison matters:**
 
 1. **AutoGen is archived.** Microsoft has archived the `microsoft/autogen` repository:
    read-only, and explicitly **no bug fixes, security fixes, or support of any kind**. The
@@ -54,10 +55,14 @@ and build a multi-step, tool-calling agent that does real work.
 2. **The LangChain ecosystem consolidated hard.** `langchain-community` was **archived on
    2026-06-24** and is being sunset. Everything legacy now lives in `langchain-classic`.
    Any tutorial older than late 2025 is probably wrong. See §4a.
+3. **Google now ships a first-party framework too.** Its **Agent Development Kit (ADK)** hit
+   1.0 in May 2025 and 2.0 in May 2026 (current: **2.16.0**, 2026-12-03) — Apache-2.0,
+   Gemini-first but model-agnostic, with both an LLM-agent mode and a graph-based `Workflow`
+   runtime. The Microsoft-vs-open-source framing is no longer the whole story; see §4e.
 
-Meanwhile LangChain 1.5.2, LangGraph 1.2.25, and CrewAI 1.15.50 were all published within
-three weeks of this document's date. That contrast — three projects shipping weekly, one that is
-archived and unsupported — is the most decision-relevant fact here:
+Meanwhile LangChain 1.5.2, LangGraph 1.2.25, CrewAI 1.15.50 and Google ADK 2.16.0 were all
+published within three weeks of this document's date. That contrast — four projects shipping
+weekly, one that is archived and unsupported — is the most decision-relevant fact here:
 
 | Package | Version | Released | Role | Health |
 |---|---|---|---|---|
@@ -65,6 +70,7 @@ archived and unsupported — is the most decision-relevant fact here:
 | `langchain-core` | **1.9.2** | 2026-12-07 | base abstractions | active — Python 3.11+ |
 | `langgraph` | **1.2.25** | 2026-12-01 | graph runtime | active — Python 3.10+ |
 | `crewai` | **1.15.50** | 2026-12-04 | roles / tasks / flows | active — Python 3.10–3.13 |
+| `google-adk` | **2.16.0** | 2026-12-03 | Google's first-party framework | active — Python 3.11+ (PyPI); docs say 3.10+ — see §4e |
 | `agent-framework` (MAF) | **1.26.0** | 2026-11-12 | Microsoft successor | active, LTS — **Python 3.11+** — **pin this version**, see §4d |
 | `langchain-classic` | 1.1.0 | 2026-11-23 | legacy compat shim | maintenance — Python 3.11+ since 1.1.0 |
 | `langchain-community` | 0.4.2 | 2026-05-22 | integrations | **archived 2026-06-24** |
@@ -85,19 +91,21 @@ Every framework here is a different answer to one question:
 
 That single axis explains nearly every practical difference:
 
-- **Model owns the flow** (LangChain agents, CrewAI Crews, AutoGen/MAF teams). You write a
-  prompt and hand over a toolset. Fewer lines, less deterministic, harder to constrain.
-  The model decides which tool next, and when to stop.
-- **You own the flow** (LangGraph, CrewAI Flows). You write the edges. More code, but the
+- **Model owns the flow** (LangChain agents, CrewAI Crews, AutoGen/MAF teams, Google ADK
+  `Agent`s). You write a prompt and hand over a toolset. Fewer lines, less deterministic,
+  harder to constrain. The model decides which tool next, and when to stop.
+- **You own the flow** (LangGraph, CrewAI Flows, Google ADK `Workflow`s). You write the
+  edges. More code, but the
   path is inspectable, resumable, and testable — you can point at the exact line that
   decided to do the wrong thing.
 
 The second-order differences (tool decorators, state schemas, persistence) are mostly
 cosmetic once you see which side of that line a framework sits on. **Most real production
 systems end up on the "you own the flow" side**, using the model-owned mode only inside
-individual steps. That is why LangChain v1 now ships `create_agent` *built on* LangGraph —
-and why CrewAI's own quickstart now positions **Flows**, not Crews, as the recommended way
-to structure production apps.
+individual steps. That is why LangChain v1 now ships `create_agent` *built on* LangGraph, why
+CrewAI's own quickstart now positions **Flows**, not Crews, as the recommended way to
+structure production apps — and why Google's ADK ships both an `Agent` (model-driven) and a
+`Workflow` (graph-driven) API in the same package rather than picking a side.
 
 A useful analogy: these frameworks are to LLM workflows roughly what Airflow is to data
 pipelines — but with a non-deterministic, tool-choosing component embedded inside a step.
@@ -134,20 +142,20 @@ keeping the tools pure Python.
 
 ## 3. The comparison table
 
-| Dimension | **LangChain v1** | **LangGraph v1** | **CrewAI** | **AutoGen / MAF** |
-|---|---|---|---|---|
-| Core abstraction | agent harness: model + tools + middleware | graph of nodes over shared state | `Agent` (role/goal/backstory) + `Task` → `Crew`; `Flow` for control | AutoGen: `AssistantAgent` + `Team`. MAF: `Agent` + workflow builders |
-| Who picks the next step | the model, in one loop | **you** — edges + a router function | `Process` (sequential/hierarchical) + agent delegation | group-chat speaker selection / handoffs |
-| Unit of composition | one agent | node + edge | agent + task | agent + team/workflow |
-| Tool definition | `@tool` from `langchain.tools` | any Python function / `@tool` | `@tool` from `crewai.tools`, or `BaseTool` subclass | AutoGen: plain function auto-wrapped. MAF: `@tool` with `Annotated` |
-| State | `AgentState.messages`; extend via `state_schema=` (**TypedDict only**) | typed schema + **reducers** (`add_messages`) | task outputs auto-relayed; `context=[...]`; Flows typed | AutoGen: per-agent history + `save_state`. MAF: explicit `AgentSession` |
-| Flow control | low — middleware hooks are the lever | **highest** | low in Crews, high in Flows | medium (builders / workflows) |
-| Human-in-the-loop | `HumanInTheLoopMiddleware` | `interrupt()` + `Command(resume=...)` | `@human_feedback` (Flows, ≥1.8.0) | AutoGen: `UserProxyAgent` (input only). MAF: sessions |
-| Persistence | `checkpointer` + `thread_id` | checkpointer + `thread_id` | `checkpoint=True`; Flows `@persist` | AutoGen: `save_state`/`load_state`. MAF: sessions |
-| Determinism | low–medium | high | low (Crews) / high (Flows) | low–medium |
-| Learning curve | lowest | highest | medium | medium |
-| **Multi-turn tool loop** | default | default (you wire it) | default | **AutoGen: OFF by default.** MAF: on |
-| **Status 2026-12** | 1.5.2, active | 1.2.25, active | 1.15.50, active | **AutoGen archived; MAF 1.26.0 active (pinned)** |
+| Dimension | **LangChain v1** | **LangGraph v1** | **CrewAI** | **AutoGen / MAF** | **Google ADK** |
+|---|---|---|---|---|---|
+| Core abstraction | agent harness: model + tools + middleware | graph of nodes over shared state | `Agent` (role/goal/backstory) + `Task` → `Crew`; `Flow` for control | AutoGen: `AssistantAgent` + `Team`. MAF: `Agent` + workflow builders | `Agent` (LLM) + graph-based `Workflow` (2.0) / template workflow agents |
+| Who picks the next step | the model, in one loop | **you** — edges + a router function | `Process` (sequential/hierarchical) + agent delegation | group-chat speaker selection / handoffs | the model, or you — both are first-class |
+| Unit of composition | one agent | node + edge | agent + task | agent + team/workflow | agent / workflow node |
+| Tool definition | `@tool` from `langchain.tools` | any Python function / `@tool` | `@tool` from `crewai.tools`, or `BaseTool` subclass | AutoGen: plain function auto-wrapped. MAF: `@tool` with `Annotated` | plain functions (signature → schema); prebuilt tools, OpenAPI, MCP |
+| State | `AgentState.messages`; extend via `state_schema=` (**TypedDict only**) | typed schema + **reducers** (`add_messages`) | task outputs auto-relayed; `context=[...]`; Flows typed | AutoGen: per-agent history + `save_state`. MAF: explicit `AgentSession` | session + state deltas; `Task` API for agent-to-agent delegation |
+| Flow control | low — middleware hooks are the lever | **highest** | low in Crews, high in Flows | medium (builders / workflows) | low–medium for agents; high for `Workflow` graphs |
+| Human-in-the-loop | `HumanInTheLoopMiddleware` | `interrupt()` + `Command(resume=...)` | `@human_feedback` (Flows, ≥1.8.0) | AutoGen: `UserProxyAgent` (input only). MAF: sessions | tool-confirmation flow (pause/approve before a tool runs) |
+| Persistence | `checkpointer` + `thread_id` | checkpointer + `thread_id` | `checkpoint=True`; Flows `@persist` | AutoGen: `save_state`/`load_state`. MAF: sessions | sessions — in-memory, database, or managed (Agent Runtime) |
+| Determinism | low–medium | high | low (Crews) / high (Flows) | low–medium | low (agents) / high (workflows) |
+| Learning curve | lowest | highest | medium | medium | low–medium |
+| **Multi-turn tool loop** | default | default (you wire it) | default | **AutoGen: OFF by default.** MAF: on | default on |
+| **Status 2026-12** | 1.5.2, active | 1.2.25, active | 1.15.50, active | **AutoGen archived; MAF 1.26.0 active (pinned)** | 2.16.0, active |
 
 The "multi-turn tool loop" row deserves attention — it is the most common silent failure in
 this entire document. **AutoGen's `AssistantAgent` defaults to one tool iteration**, so an
@@ -156,7 +164,7 @@ MAF inverted this: its `Agent` loops by default. Details in §4d.
 
 ---
 
-## 4. The reference agent, resolved four ways
+## 4. The reference agent, resolved five ways
 
 > **These snippets were not executed.** They use documented APIs verified against official
 > docs on 2026-12-07 (see §8), but the environment they were written in has no framework
@@ -826,6 +834,89 @@ information."*
 
 ---
 
+### 4e. Google ADK — the first-party, Gemini-first framework
+
+Google's **Agent Development Kit (ADK)** is the third serious first-party framework option
+after MAF, and the one whose trajectory most resembles MAF's: an April 2025 launch
+(announced at Cloud Next; `google-adk` 0.1.0 on 2025-04-09), **1.0 on 2025-05-20**, **2.0 on
+2026-05-19**, and **2.16.0 as of 2026-12-03** — roughly bi-weekly releases, Apache-2.0,
+Python-first with ports to **Java, Go, and Kotlin** (Kotlin hit 1.0 GA on 2026-09-09 with
+android/on-device focus; a TypeScript port also exists per the docs). The GitHub repo
+(`google/adk-python`, ~22.6k stars) is active; nothing about it is archived or maintenance-mode.
+
+ADK's distinguishing trait is that it does not choose a side in the model-owns vs you-own
+split — it ships both in one package:
+
+- **`Agent`** — an LLM-driven agent (the LangChain/MAF pattern): model + instruction +
+  tools, multi-agent hierarchies via sub-agents, dynamic delegation.
+- **`Workflow`** — ADK 2.0's graph-based execution engine: routing, fan-out/fan-in, loops,
+  retry, dynamic nodes, human-in-the-loop, nested workflows — the LangGraph-style pattern.
+- **Template workflow agents** — pre-built `BaseAgent` subclasses for fixed execution
+  patterns (sequential, parallel, loop) when you want structure without drawing a graph.
+- **Task API** — structured agent-to-agent delegation (multi-turn tasks, single-turn
+  controlled output, task agents as workflow nodes).
+
+```python
+# pip install "google-adk==2.16.0"   # Python 3.11+ per PyPI (docs say 3.10+ — see §7)
+from google.adk.agents.llm_agent import Agent
+
+def search_notes(query: str) -> dict:
+    """Search the local notes directory for a topic."""
+    return {"status": "success", "snippets": NOTES_INDEX.search(query)}
+
+def read_note(path: str) -> str:
+    """Read one note file by relative path."""
+    return (NOTES_DIR / path).read_text()
+
+def save_brief(title: str, body: str) -> dict:
+    """Write the final brief to disk. Overwrites an existing brief of the same name."""
+    (OUT_DIR / f"{title}.md").write_text(body)
+    return {"status": "success", "path": f"{title}.md"}
+
+root_agent = Agent(
+    name="brief_agent",
+    model="gemini-flash-latest",        # any Gemini model; other providers via LiteLLM/Agent Platform
+    description="Researches the notes and writes a brief.",
+    instruction=(
+        "You research a topic from the notes and save a brief. "
+        "Always search before writing. Never invent facts."
+    ),
+    tools=[search_notes, read_note, save_brief],   # plain functions; signature = schema
+)
+```
+
+Run it with `adk run <agent_dir>` or the dev UI via `adk web` (**development only — not for
+production**); deploy with `adk deploy cloud_run` or to the managed **Agent Runtime** on
+Gemini Enterprise Agent Platform (formerly Vertex AI Agent Engine).
+
+**What Google gets right here.** First-party deployment targets (Cloud Run / Agent Runtime),
+a local dev UI, an eval story, MCP and OpenAPI-spec tools out of the box, A2A (agent-to-
+agent) protocol support, and a clear migration ramp for teams already on Gemini. The 2.x
+line is also where ADK stops being "agents only": the `Workflow` engine, grounding
+verification, and grid-search agent optimization (2.16.0) make it a genuine orchestration
+framework, not just an SDK wrapper. The same company builds Gemini, so model–framework
+coupling is unusually tight: new model capabilities tend to land in ADK first.
+
+**Where it hurts.** (1) It is **Gemini-first**: other models work via LiteLLM / Agent
+Platform proxies, but the paved path, docs, defaults and samples all assume Gemini — you are
+buying into Google's model roadmap. (2) The 2.x line is young — the `Workflow` graph API
+landed in May 2026, and the docs lag the package in places (see §7). (3) PyPI says
+`Requires-Python >= 3.11` while the quickstart says "Python 3.10 or later" — trust PyPI.
+(4) It is a cloud-vendor framework: the best deployment path leads to Google Cloud, even
+though the framework itself is Apache-2.0 and runs anywhere. (5) The community template and
+tool ecosystem is thinner than LangChain's.
+
+**Use it when:** you are on (or being pushed onto) Google Cloud / Gemini and want the
+first-party path with the least glue — models, evals, deployment, sessions, and enterprise
+controls in one stack. It is also the strongest choice if your agents must talk **A2A**.
+
+**Where it hurts vs. the others:** if you need provider flexibility above all else, LangChain/
+LangGraph is broader; if you need the most auditable control flow today, LangGraph's
+checkpointing is still the deepest; if you are not on Google Cloud, ADK's managed-runtime
+advantages mostly evaporate and it becomes one more good open-source framework.
+
+---
+
 ## 5. Decision guide
 
 | If your situation is… | Reach for | Because |
@@ -836,6 +927,7 @@ information."*
 | Need role-based prototyping *and* deterministic production flow | **CrewAI** Flows | event-driven graph with typed state; can call Crews |
 | Maintaining existing AutoGen code | **AutoGen** 0.7.5 | archived 2026 — no fixes of any kind; plan the migration, don't extend |
 | Starting fresh on the Microsoft stack | **Microsoft Agent Framework** | 1.0 GA, LTS — but **pin `agent-framework==1.26.0`** after the Nov 2026 PyPI incident; never float the dependency |
+| On Google Cloud / Gemini, want the first-party path | **Google ADK** | Apache-2.0, ships both `Agent` and graph `Workflow`; native Gemini, Agent Runtime deploys, A2A |
 | Local/offline or self-hosted models | any — see §6 | all allow swapping the model client |
 
 **The pattern most teams converge on:** LangGraph (or CrewAI Flows, or MAF workflows) as the
@@ -844,9 +936,11 @@ outer layer is what you test, log, and gate. The inner layer is where the intell
 
 **If you want one recommendation:** start with **LangGraph**. Not because it is the
 friendliest — it is the least friendly — but because the state-machine model is the one that
-transfers. `create_agent`, CrewAI, and MAF all hide a loop you will eventually need to open.
+transfers. `create_agent`, CrewAI, ADK's `Workflow`, and MAF all hide a loop you will eventually need to open.
 Learning the explicit version first means every other framework reads as a convenience
-wrapper rather than magic.
+wrapper rather than magic. The exception: if your organization is standardized on one cloud,
+its first-party framework is the path of least resistance — MAF (pinned) on Azure/Microsoft,
+ADK on Google Cloud — and the lock-in is usually worth it for the managed runtime alone.
 
 **And avoid AutoGen for anything new.** It is not merely second-best anymore: the repo is
 archived and Microsoft will issue no security fixes at all. The only reason to touch it is a
@@ -871,6 +965,7 @@ on an API key. But there is a **critical caveat that will bite you if you skip i
 | LangChain v1 | pass a model *instance* to `create_agent(model=...)`; `langchain_core` documents fake chat models (e.g. `GenericFakeChatModel`) | class name in reference docs; import path **unverified** |
 | CrewAI | `Agent(llm=...)` accepts `Union[str, LLM, Any]` — a custom/local LLM object, or route through Ollama/litellm | attribute type verified; custom-LLM contract unverified |
 | AutoGen / MAF | inject a different `model_client` / `client` | package structure verified; specific offline client unverified |
+| Google ADK | point the `Agent` at a non-Gemini provider via LiteLLM/Ollama, or a fake/scripted model object; docs list LiteLLM, Ollama, vLLM and Gemini API as model backends | backend list verified; exact offline stub class unverified |
 
 One caveat on the LangChain row: `create_agent` rejects *pre-bound* models
 (`model=ChatX().bind_tools([...])`), but passing a plain model instance is supported — so a
@@ -972,6 +1067,11 @@ its own edges are is not one you can build on.
   1.15.50, `Flow.install_persistence` in 1.15.46), `langchain-classic` 1.0.8→1.1.0
   (2026-11-23, drops Python 3.10).
 - `ModelRouterMiddleware` is still marked beta in the 1.5.2 reference docs — not promoted.
+- Google ADK (added this pass): `google-adk` 2.16.0 on PyPI (released 2026-12-03),
+  `Requires-Python >=3.11`; `google/adk-python` active, not archived (~22.6k stars, pushed
+  the same week); Apache-2.0; 1.0.0 (2025-05-20), 2.0.0 (2026-05-19); docs served from
+  adk.dev (redirected from google.github.io/adk-docs); Kotlin ADK 1.0 GA 2026-09-09;
+  Java/Go ports exist (repos live, unverified in depth); TypeScript port referenced in docs.
 - AutoGen archived status: repository archived flag set in the GitHub API; banner commits in
   the repo history; README text quoted above.
 - MAF supply-chain incident: 1.26.1/1.26.2 published 2026-11-17, removed from PyPI (verified
@@ -1027,8 +1127,25 @@ its own edges are is not one you can build on.
     official LCEL example; only the dedicated LCEL/runnables doc pages 404. Do not
     over-claim its removal.
 15. **Model identifiers.** Official docs currently show fast-moving flagship names. I used
-    placeholders (`"your-provider:your-model"`) on purpose — any specific model string here
-    would be stale by the time you read it.
+    placeholders (`"your-provider:your-model"` / `"gemini-flash-latest"`) on purpose — any
+    specific model string here would be stale by the time you read it.
+16. **Google ADK example is quickstart-shaped, not executed.** The `Agent(...)` form,
+    `root_agent` convention, `adk run`/`adk web` commands, and plain-function tools are taken
+    from the official docs; the file-layout (`my_agent/agent.py`), session services, and the
+    exact `Workflow`/`SequentialAgent` import paths in 2.x were not exercised. Verify against
+    `adk.dev` before pinning.
+17. **ADK tool-confirmation (HITL) API** — the docs and README confirm the *existence* of a
+    tool-confirmation flow, but the exact call signature was not verified. Treat the ADK
+    approval-gate story as "present, details unconfirmed" rather than drop-in ready.
+18. **ADK offline testing** — the doc lists LiteLLM/Ollama/vLLM/Gemini API as model backends,
+    but no stub class or scripted-fake recipe was verified; the offline story for ADK is
+    plausible, not proven.
+19. **ADK docs vs PyPI discrepancy** — the quickstart says "Python 3.10 or later"; PyPI
+    `Requires-Python` for `google-adk` 2.16.0 says `>=3.11`. PyPI wins for installs; the
+    docs text is likely stale.
+20. **A2A** — ADK's A2A support is documented and the `a2a-sdk` package is live (1.4.1 at
+    time of writing), but no interop was executed here; treat cross-framework A2A claims as
+    untested until you run them.
 
 **How to close the gaps cheaply.** The single highest-value next step is to install LangGraph
 in a throwaway venv and run §6's scripted-stub graph end-to-end. That is one command, and it
@@ -1065,6 +1182,16 @@ interrupt, and the step cap. It is the item on this list I would most like to mo
 - [langchain-core 1.9.0 release notes](https://github.com/langchain-ai/langchain/releases/tag/langchain-core%3D%3D1.9.0) — `BaseMessage` auto-id behavior change
 - [ModelRouterMiddleware reference (beta)](https://reference.langchain.com/python/langchain/agents/middleware/model_router)
 
+**Google ADK**
+- [google/adk-python (GitHub)](https://github.com/google/adk-python) — active; Apache-2.0
+- [google-adk on PyPI](https://pypi.org/project/google-adk/)
+- [ADK documentation](https://adk.dev/) — Python quickstart, workflows, agents
+- [ADK Python quickstart](https://adk.dev/get-started/python/)
+- [ADK workflows](https://adk.dev/workflows/)
+- [A2A docs](https://adk.dev/a2a/quickstart-consuming/)
+- [google-adk-kotlin GA announcement (Google Developers Blog, 2026-09-09)](https://developers.googleblog.com/announcing-adk-for-kotlin-10-building-production-ready-ai-agents-in-kotlin-android-and-beyond)
+- [google-genai on PyPI](https://pypi.org/project/google-genai/) · [a2a-sdk on PyPI](https://pypi.org/project/a2a-sdk/)
+
 **AutoGen / Microsoft Agent Framework**
 - [AutoGen README (archived notice)](https://github.com/microsoft/autogen)
 - [AutoGen Update discussion #7066](https://github.com/microsoft/autogen/discussions/7066)
@@ -1091,12 +1218,13 @@ interrupt, and the step cap. It is the item on this list I would most like to mo
    and then invents a brief. That failure is the actual product problem.
 4. **20 min** — rebuild the same agent with LangChain `create_agent` (§4a). Note how much less
    code you wrote and how much of the loop you can no longer see.
-5. **20 min** — skim CrewAI Flows (§4c) and the MAF docs (§4d). Judge whether role-based
-   delegation buys you anything your problem actually needs.
+5. **20 min** — skim CrewAI Flows (§4c), the MAF docs (§4d), and the ADK docs (§4e). Judge
+   whether role-based delegation (CrewAI), Microsoft's first-party stack (MAF), or
+   Google-first + A2A interop (ADK) buys you anything your problem actually needs.
 
 Then pick one and build the real thing. The frameworks are not the hard part — deciding what
 you refuse to let the model decide is.
 
 ---
 
-*Verified 2026-10-12, re-verified 2026-11-15 and 2026-12-07 against official documentation and package registries. If you are reading this more than a few weeks later, check the version table at the top before you trust anything below it. If a claim here is wrong, I would rather know than not.*
+*Verified 2026-10-12, re-verified 2026-11-15 and 2026-12-07 against official documentation and package registries (the 2026-12-07 pass also added Google ADK as a covered framework). If you are reading this more than a few weeks later, check the version table at the top before you trust anything below it. If a claim here is wrong, I would rather know than not.*
